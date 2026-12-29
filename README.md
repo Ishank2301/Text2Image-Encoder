@@ -1,5 +1,10 @@
 # Doc2Pixel: Binary Visualization of Textual Data
 
+**[Live Demo](https://ishank2301.github.io/Text2Image-Encoder/)**
+
+The browser demo uses Canvas and UTF-8, with no server or environment variables. Run `python -m http.server 8000 --directory web`. For TXT and DOCX imports, install `python -m pip install -r requirements.txt` and run `streamlit run app.py`. Run `python -m unittest` for round-trip tests. Use the original PNG, colors and pixel size to decode. Files use zero padding, so NUL characters are excluded. The text limit is 128 KiB and the maximum side length is 4096 pixels. This is encoding, not encryption.
+
+
 Doc2Pixel is a Streamlit-based application that converts textual data from DOCX files into a visual pixel representation by encoding characters into binary form. Each bit is mapped to a colored pixel, transforming documents into unique, reproducible images.
 
 This project explores alternative data representations by bridging text processing, binary encoding, and visual computing.

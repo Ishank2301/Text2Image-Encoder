@@ -2,7 +2,7 @@ import streamlit as st
 from docx import Document
 from PIL import Image, ImageDraw, ImageFont
 import io
-import numpy as np
+import math
 from pathlib import Path
 
 # Page configuration
@@ -50,70 +50,7 @@ def extract_text_from_txt(file):
         st.error(f"Error reading TXT file: {e}")
         return None
 
-# Function to convert text to binary
-def text_to_binary(text):
-    """Convert text to binary representation"""
-    if not text:
-        return ""
-    binary_string = ''.join(format(ord(char), '08b') for char in text)
-    return binary_string
-
-# Function to convert binary string to image with custom colors
-def binary_to_image(binary_string, bit_size=2, color_1=(255, 165, 0), color_0=(0, 0, 139)):
-    """Convert binary string to pixelated image"""
-    num_bits = len(binary_string)
-    pixels_per_row = int((num_bits ** 0.5))
-    if pixels_per_row * pixels_per_row < num_bits:
-        pixels_per_row += 1
-
-    padded_binary = binary_string.ljust(pixels_per_row ** 2, '0')
-    
-    image_size = pixels_per_row * bit_size
-    img = Image.new('RGB', (image_size, image_size), "white")
-    pixels = img.load()
-
-    for i, bit in enumerate(padded_binary):
-        row = (i // pixels_per_row) * bit_size
-        col = (i % pixels_per_row) * bit_size
-        color = color_1 if bit == '1' else color_0
-
-        for x in range(bit_size):
-            for y in range(bit_size):
-                pixels[col + x, row + y] = color
-
-    return img
-
-# Function to convert image back to binary
-def image_to_binary(img, color_1_rgb, color_0_rgb):
-    """Convert image back to binary string"""
-    pixels = img.load()
-    width, height = img.size
-    binary_string = ""
-    
-    # Define tolerance for color matching
-    tolerance = 30
-    
-    for y in range(0, height, 2):  # Assuming bit_size=2
-        for x in range(0, width, 2):
-            pixel = pixels[x, y]
-            
-            # Check which color it's closer to
-            dist_to_1 = sum((pixel[i] - color_1_rgb[i])**2 for i in range(3)) ** 0.5
-            dist_to_0 = sum((pixel[i] - color_0_rgb[i])**2 for i in range(3)) ** 0.5
-            
-            binary_string += '1' if dist_to_1 < dist_to_0 else '0'
-    
-    return binary_string
-
-# Function to convert binary back to text
-def binary_to_text(binary_string):
-    """Convert binary string back to text"""
-    text = ""
-    for i in range(0, len(binary_string) - 7, 8):
-        byte = binary_string[i:i+8]
-        if len(byte) == 8:
-            text += chr(int(byte, 2))
-    return text
+from codec import text_to_binary, binary_to_image, decode_image
 
 # Streamlit UI
 st.title("🖼️ Text to Image Encoder")
@@ -152,9 +89,9 @@ with col1:
     
     with tab2:
         st.write("Upload an encoded image to decode it back to text")
-        image_file = st.file_uploader("Choose an image", type=["png", "jpg", "jpeg"])
+        image_file = st.file_uploader("Choose an image", type=["png"])
         if image_file is not None:
-            st.info("Image decoding feature - Configure colors first to decode")
+            st.caption("Match the original colors and pixel size, then read the result below.")
 
 with col2:
     st.subheader("🎨 Customize Colors")
@@ -173,6 +110,19 @@ with col2:
     bit_size = st.slider("Pixel Size (bit_size)", min_value=1, max_value=10, value=2, 
                         help="Size of each bit in pixels. Larger = bigger image")
 
+if color_1 == color_0:
+    st.error("Choose two different colors.")
+    st.stop()
+if image_file is not None:
+    from PIL import ImageColor
+    try:
+        with Image.open(image_file, formats=["PNG"]) as source:
+            decoded = decode_image(source, bit_size, ImageColor.getrgb(color_1), ImageColor.getrgb(color_0))
+        st.text_area("Decoded text", decoded, height=180, disabled=True)
+        st.download_button("Download decoded text", decoded, "decoded.txt")
+    except (OSError, ValueError, Image.DecompressionBombError):
+        st.error("Use an original PNG with matching colors and pixel size.")
+
 # Main conversion area
 if uploaded_file is not None and text:
     st.divider()
@@ -182,6 +132,9 @@ if uploaded_file is not None and text:
     stat_col1, stat_col2, stat_col3 = st.columns(3)
     
     # Convert text to binary
+    if "\0" in text or len(text.encode("utf-8")) > 131072:
+        st.error("Use at most 128 KiB of UTF-8 text without NUL characters.")
+        st.stop()
     binary_equivalent = text_to_binary(text)
     
     with stat_col1:
@@ -191,9 +144,13 @@ if uploaded_file is not None and text:
         st.metric("Binary Bits", len(binary_equivalent))
     
     with stat_col3:
-        image_dimension = int((len(binary_equivalent) ** 0.5))
+        image_dimension = math.ceil(len(binary_equivalent) ** 0.5) * bit_size
         st.metric("Image Size", f"{image_dimension}×{image_dimension}")
     
+    if image_dimension > 4096:
+        st.error("Reduce pixel size or text length.")
+        st.stop()
+
     # Convert hex color to RGB tuple
     color_1_rgb = tuple(int(color_1[i:i+2], 16) for i in (1, 3, 5))
     color_0_rgb = tuple(int(color_0[i:i+2], 16) for i in (1, 3, 5))
@@ -216,8 +173,8 @@ if uploaded_file is not None and text:
         **Image Details:**
         - Format: PNG
         - Each pixel represents a bit
-        - Orange = 1, Blue = 0
-        - 100% lossless encoding
+        - Keep the selected colors and pixel size for decoding
+        - UTF-8 text with zero padding
         """)
     
     st.divider()
@@ -260,7 +217,7 @@ with col_footer1:
 
 with col_footer2:
     st.markdown("### 📧 Contact")
-    st.write("[Email Me](mailto:your-email@example.com)")
+    st.write("[GitHub](https://github.com/Ishank2301)")
 
 with col_footer3:
     st.markdown("### 🤝 Collaborate")
