@@ -1,116 +1,46 @@
-# Doc2Pixel: Binary Visualization of Textual Data
+# Doc2Pixel
 
-**[Live Demo](https://ishank2301.github.io/Text2Image-Encoder/)**
+**[Live Demo](https://doc2pixel-ishank.vercel.app/)** | [Database health](https://doc2pixel-ishank.vercel.app/api/health)
 
-The browser demo uses Canvas and UTF-8, with no server or environment variables. Run `python -m http.server 8000 --directory web`. For TXT and DOCX imports, install `python -m pip install -r requirements.txt` and run `streamlit run app.py`. Run `python -m unittest` for round-trip tests. Use the original PNG, colors and pixel size to decode. Files use zero padding, so NUL characters are excluded. The text limit is 128 KiB and the maximum side length is 4096 pixels. This is encoding, not encryption.
+Turn UTF-8 text into a square PNG. Type text or import a TXT or DOCX file, choose two distinct colors and a scale, then select **Encode** and download the image. To decode it, select the original colors and scale and open the unmodified PNG.
 
+Each byte maps to eight colored blocks. Zero bits pad the final square, so text cannot contain NUL. The service accepts uploads up to 3 MiB and text up to 128 KiB, with a lower text limit at large scales to keep images within 4096 pixels per side.
 
-Doc2Pixel is a Streamlit-based application that converts textual data from DOCX files into a visual pixel representation by encoding characters into binary form. Each bit is mapped to a colored pixel, transforming documents into unique, reproducible images.
+**Use non-sensitive examples.** The server processes uploads and text in memory and returns responses with caching disabled. Anyone with the image can recover the text.
 
-This project explores alternative data representations by bridging text processing, binary encoding, and visual computing.
+## Service and database
 
----
+The browser in `web/` calls Python functions under `api/`. They query a read-only SQLite database containing all 256 byte patterns and the capacity of each of ten scales. No user content is written to the database.
 
-## 🚀 Features
+| Route | Result |
+| --- | --- |
+| GET /api/health | Database status, byte count and scale limits |
+| POST /api/import | Text extracted from a UTF-8 or DOCX upload |
+| POST /api/encode | PNG from raw UTF-8 text |
+| POST /api/decode | Text from an original PNG |
 
-- Upload and process `.docx` files
-- Convert text into binary (8-bit ASCII encoding)
-- Visualize binary data as pixel-based images
-- Custom color selection for binary `0` and `1`
-- Automatic square image generation with padding
-- Download generated images
-- Clean and interactive Streamlit UI
+Send the raw body with `X-Doc2Pixel: 1` and `X-Scale`. Use `X-One` and `X-Zero` for the two hex colors when encoding or decoding.
 
----
+## Test and deploy
 
-## 🧠 Conceptual Overview
+Use a fresh Python 3.11 virtual environment and run these commands from the repository root. Build the registry once per checkout.
 
-The transformation pipeline is:
-DOCX File → Plain Text → Binary Encoding → Pixel Mapping → Image Output
+```sh
+python -m pip install -r requirements-api.txt
+python build_registry.py
+python -m unittest -v
+python release.py ../doc2pixel-release
+```
 
-### Encoding Logic
-- Each character is converted into its 8-bit binary representation
-- Binary digits are arranged sequentially into a near-square grid
-- Each bit is rendered as a colored pixel block:
-  - `1` → User-defined color
-  - `0` → User-defined color
+Deploy the generated directory to Vercel. It includes the web client, four Python functions, their dependencies and the generated SQLite database. Use `vercel dev` in that directory for local testing.
 
-The resulting image is a deterministic visual fingerprint of the document content.
+## Local Streamlit alternative
 
----
+Install the separate Streamlit environment in another Python 3.11 virtual environment.
 
-## 🛠️ Tech Stack
+```sh
+python -m pip install -r requirements.txt
+python -m streamlit run app.py
+```
 
-- **Python**
-- **Streamlit** – UI & app framework
-- **python-docx** – DOCX text extraction
-- **Pillow (PIL)** – Image creation and pixel manipulation
-
----
-
-## 📂 Project Structure
-  ├── app.py
-  ├── requirements.txt
-  ├── assets/
-  │ ├── example_image.png
-  │ └── preview.png
-  └── README.md
-
-  
----
-
-## ▶️ How to Run Locally
-
-### 1️⃣ Clone the repository
-```bash
-git clone https://github.com/your_username/Doc2Pixel.git
-cd Doc2Pixel
-2️⃣ Install dependencies
-pip install -r requirements.txt
-
-3️⃣ Run the application
-streamlit run app.py
-
-📸 Example Output
-
-A document such as the Bhagavad Gita or any text-heavy DOCX file can be transformed into a single image representing its binary structure.
-
-Different texts generate visually distinct patterns.
-
-💡 Use Cases
-
-Creative data visualization
-
-Educational tool for understanding binary encoding
-
-Artistic representation of textual data
-
-Document fingerprinting concepts
-
-Exploratory work in digital representation and encoding
-
-🔮 Future Enhancements
-
-Reverse decoding (Image → Binary → Text)
-
-Encryption layer before binary conversion
-
-Support for additional file formats (PDF, TXT)
-
-Multiple encoding schemes (UTF-8, Base64, Hex)
-
-Pattern-based pixel layouts (spiral, zig-zag)
-
-Adjustable pixel scaling
-
-Metadata embedding inside images
-
-👤 Author
-
-Ishank Mishra
-B.Tech | Machine Learning & Software Development
-Open to collaboration and research-based projects
-
-📄 License
-
-This project is licensed under the MIT License.
+Created by Ishank Mishra. See [LICENSE](LICENSE).

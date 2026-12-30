@@ -1,0 +1,9 @@
+{
+  "framework": null,
+  "outputDirectory": "web",
+  "functions": {
+    "api/*.py": {
+      "includeFiles": "registry.sqlite"
+    }
+  }
+}
