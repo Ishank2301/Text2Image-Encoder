@@ -23,11 +23,12 @@ def registry(size=None):
     with closing(sqlite3.connect(REGISTRY, uri=True)) as db:
         db.execute("PRAGMA query_only = ON")
         limits = dict(db.execute("SELECT size,capacity FROM scales ORDER BY size"))
-        if size is not None and size not in limits:
-            raise ValueError("Use a supported scale.")
         lookup = dict(db.execute("SELECT value,bits FROM octets ORDER BY value"))
-    if len(limits) != 10 or len(lookup) != 256 or lookup.get(255) != "11111111":
+    if (limits != {scale: min(1024, 4096 // scale)**2 // 8 for scale in range(1, 11)}
+            or lookup != {n: format(n, "08b") for n in range(256)}):
         raise sqlite3.DatabaseError("Unexpected registry")
+    if size is not None and size not in limits:
+        raise ValueError("Use a supported scale.")
     return limits, lookup
 
 
@@ -63,6 +64,8 @@ def convert(action, data, size, one, zero):
         image.save(output, format="PNG")
         return output.getvalue()
     if action == "decode":
+        if not data.endswith(b"\x00\x00\x00\x00IEND\xaeB`\x82"):
+            raise ValueError("Incomplete PNG")
         with Image.open(BytesIO(data), formats=["PNG"]) as image:
             if image.width > 4096 or image.width != image.height or getattr(image, "is_animated", False):
                 raise ValueError("Use the original square PNG.")

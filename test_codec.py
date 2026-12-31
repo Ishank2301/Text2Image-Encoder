@@ -13,3 +13,12 @@ class RoundTrip(unittest.TestCase):
     def test_invalid_palette(self):
         with self.assertRaises(ValueError):
             decode_image(binary_to_image("01000001"), 2, (0, 0, 0), (1, 1, 1))
+
+
+    def test_limits(self):
+        with self.assertRaises(ValueError):
+            text_to_binary("ab\0cd")
+        with self.assertRaises(ValueError):
+            binary_to_image("01000001", 0)
+        with self.assertRaises(ValueError):
+            binary_to_image("01000001", 1, (0,0,0), (0,0,0))

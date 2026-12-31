@@ -30,7 +30,13 @@ async function submit(action, body) {
       headers:{'X-Doc2Pixel':'1','X-Scale':el('size').value,'X-One':el('one').value,'X-Zero':el('zero').value},
       signal:AbortSignal.timeout(30000), cache:'no-store',
     });
-    if (!response.ok) throw Error((await response.json()).error || 'Conversion failed.');
+    if (response.status === 413) throw Error('File too large or empty. Choose a smaller nonempty file.');
+    if (response.status === 503) throw Error('The codec is unavailable. Please retry later.');
+    if (response.status === 422) throw Error(action === 'decode'
+      ? 'Choose the original, complete PNG and matching colors and scale.'
+      : action === 'import' ? 'Use a valid UTF-8 text file or a DOCX containing a main document.'
+      : 'Check the colors, scale and UTF-8 text.');
+    if (!response.ok) throw Error('Conversion failed. Please try again.');
     if (action === 'encode') {
       preview.src = URL.createObjectURL(await response.blob());
       await preview.decode();
