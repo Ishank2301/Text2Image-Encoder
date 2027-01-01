@@ -8,11 +8,13 @@ The following work is planned. Complete each phase’s acceptance checks before 
 
 ## Phase 1 · Immediate hardening and technical debt
 
-- [ ] Validate all 256 mappings and ten computed capacities against `build_registry.py`. Have `release.py` reject a stale registry in a reused output directory. Preserve the previous verified artifact on failure.
-- [ ] Extend `test_service.py` and `test_codec.py` with multibyte text exactly at capacity and one byte over, forbidden NULs, equal colors, invalid scale, truncated PNG and DOCX missing the main XML part.
-- [ ] Exercise the actual handlers in `api/` with incorrect request headers, oversized uploads and unavailable registries. Distinguish format and size errors in `web/codec.js` while preserving user input for correction.
+- [x] Validate all 256 mappings and ten computed capacities against `build_registry.py`. Have `release.py` reject a stale registry in a reused output directory. Preserve the previous verified artifact on failure.
+- [x] Extend `test_service.py` and `test_codec.py` with multibyte text exactly at capacity and one byte over, forbidden NULs, equal colors, invalid scale, truncated PNG and DOCX missing the main XML part.
+- [x] Exercise the actual handlers in `api/` with incorrect request headers, oversized uploads and unavailable registries. Distinguish format and size errors in `web/codec.js` while preserving user input for correction.
 
 **Acceptance** Round trips preserve UTF-8 bytes at all ten scales. Invalid requests reliably produce the documented 403, 413 or 422 outcomes, an unavailable registry returns 503, and responses disable caching.
+
+**Phase 1 verification** — Validated registry mappings and capacity boundaries. Distinguished invalid, oversized and unavailable requests. 8 tests, release build and live API checks.
 
 ## Phase 2 · Production infrastructure and CI/CD
 
