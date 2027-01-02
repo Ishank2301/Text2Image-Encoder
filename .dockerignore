@@ -1,0 +1,14 @@
+**
+!router.py
+!release.py
+!build_registry.py
+!codec.py
+!web/codec.js
+!web/index.html
+!api/decode.py
+!api/import.py
+!api/encode.py
+!api/health.py
+!requirements-api.txt
+!service.py
+!vercel.json

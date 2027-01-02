@@ -53,3 +53,13 @@ python -m streamlit run app.py
 ```
 
 Created by Ishank Mishra. See [LICENSE](LICENSE).
+
+## Container and delivery
+
+Run `python release.py ../release` to regenerate the 256-entry registry in an empty directory. Compose mounts this catalog and the rest of the image read-only. Run `docker compose run --rm browser` for a generated Unicode DOCX → PNG → text test. The local router stays out of Vercel uploads.
+
+Run `docker compose up --build --wait api` then `python check_release.py http://127.0.0.1:8000`. Set `APP_PORT` to change the loopback port. The API runs as UID 10001 with a read-only filesystem. `docker compose down` keeps named volumes.
+
+The Verified delivery workflow runs checks on pull requests and the default branch. Only the allowlisted release is archived. To enable the gated deployment job, configure repository variables `VERCEL_PROJECT_ID` and `VERCEL_ORG_ID` and the production environment secret `VERCEL_TOKEN`. Leave them unset for CLI releases. Never put provider credentials in the image or build artifact.
+
+Use the workflow's downloaded release directory for CLI deployment. Run `vercel deploy` there, verify the preview and deploy the same files with `vercel deploy --prod` to use production settings. For rollback, select the previous verified production deployment in Vercel and restore the entire release. Do not mix assets across versions.

@@ -1,0 +1,22 @@
+services:
+  api:
+    build:
+      context: .
+      dockerfile: Dockerfile
+      target: api
+    ports:
+      - "127.0.0.1:${APP_PORT:-8000}:8000"
+    read_only: true
+    tmpfs:
+      - /tmp
+    cap_drop: [ALL]
+    security_opt: ["no-new-privileges:true"]
+  browser:
+    profiles: [test]
+    image: mcr.microsoft.com/playwright/python:v1.55.0-noble
+    depends_on:
+      api:
+        condition: service_healthy
+    volumes:
+      - ./browser.py:/browser.py:ro
+    command: ["sh", "-ec", "pip install --quiet playwright==1.55.0 && python /browser.py"]

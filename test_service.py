@@ -78,8 +78,8 @@ class Service(unittest.TestCase):
                 conn.close()
                 worker.join(5)
 
-        request("encode", 403, extra={"X-Doc2Pixel":"0"})
-        request("encode", 413, extra={"Content-Length":"131073"})
+        request("encode", 403, body=b"", extra={"X-Doc2Pixel":"0"})
+        request("encode", 413, body=b"", extra={"Content-Length":"131073"})
         request("encode", 422, extra={"X-Scale":"15"})
         request("encode", 422, extra={"X-Zero":"#000000"})
         request("decode", 422, b"invalid image")
